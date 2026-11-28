@@ -5,7 +5,7 @@ on:
       - research/motor-semana-30nov2026
     paths:
       - 'research/selector-semanal-30nov.ts'
-      - '.github/workflows/motor-semanal.yml'
+      - '.github/workflows/motor-semanal-30nov.yml'
   workflow_dispatch:
 permissions:
   contents: read
