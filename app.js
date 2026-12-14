@@ -4,17 +4,16 @@
 const C=window.PollaCore;
 const R=window.PollaResults;
 const STORAGE="mi-polla-state-v1";
-const weekdays=["Lun","Mar","Mié","Jue","Vie"];
 const pad=(n)=>String(n).padStart(2,"0");
 const html=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=(id)=>document.getElementById(id);
-const stateDefault=()=>({v:1,name:"Mi jugada",weeks:{},draws:{}});
+const stateDefault=()=>({v:1,name:"Mi jugada",weeks:{},draws:{},schedules:{}});
 let state=stateDefault();
 try{
   const raw=localStorage.getItem(STORAGE);
   if(raw){const parsed=JSON.parse(raw);
     if(parsed&&parsed.v===1&&typeof parsed.weeks==="object"&&typeof parsed.draws==="object")
-      state={...stateDefault(),...parsed};}
+      state={...stateDefault(),...parsed,schedules:parsed.schedules||{}};}
 }catch(err){console.warn("No se pudo leer el almacenamiento",err)}
 let selectedWeek=C.mondayOf(C.argNow().date);
 let selectedDay=C.argNow().date;
@@ -32,22 +31,22 @@ function presentDate(iso){const d=new Date(iso+"T12:00:00Z");
  return new Intl.DateTimeFormat("es-AR",{day:"2-digit",month:"short",timeZone:"UTC"}).format(d).replace(".","");}
 function record(){return state.weeks[selectedWeek]||null}
 function eligibleForWeek(){
- const next=C.nextEligibleDraw(new Date(),state.draws);
+ const next=C.nextEligibleDraw(new Date(),state.draws,state.schedules);
  return C.mondayOf(next)===selectedWeek?next:null;
 }
 function weekTitle(w){
- const end=C.offsetDate(w,4);
+ const end=C.weekDates(w,state.schedules).at(-1);
  const a=new Date(w+"T12:00:00Z"),b=new Date(end+"T12:00:00Z");
  const fmt=d=>new Intl.DateTimeFormat("es-AR",{day:"numeric",month:"short",timeZone:"UTC"}).format(d);
  return fmt(a)+" — "+fmt(b);
 }
 function iconNum(n){return pad(n)}
 function render(){
- const dates=C.weekDates(selectedWeek),r=record();
- const seen=C.firstSeen(selectedWeek,state.draws);
- const calc=r?C.evaluate(r,state.draws):{won:{},hitCount:0,pending:[],active:[],dayReport:[]};
+ const dates=C.weekDates(selectedWeek,state.schedules),r=record();
+ const seen=C.firstSeen(selectedWeek,state.draws,state.schedules);
+ const calc=r?C.evaluate(r,state.draws,null,state.schedules):{won:{},hitCount:0,pending:[],active:[],dayReport:[]};
  $("week-title").textContent=weekTitle(selectedWeek);
- $("week-subtitle").textContent=selectedWeek===C.mondayOf(C.argNow().date)?"Semana actual · lunes a viernes":"Resultados de esa semana";
+ $("week-subtitle").textContent=dates.includes(C.offsetDate(selectedWeek,5))?"5 jornadas · incluye sábado compensatorio":(selectedWeek===C.mondayOf(C.argNow().date)?"Semana actual · lunes a viernes":"5 jornadas de lunes a viernes");
  $("player-title").textContent=state.name||"Mi jugada";
  $("hit-count").innerHTML=calc.hitCount+' <small>/ 10</small>';
  $("hit-percent").textContent=calc.hitCount*10+"%";
@@ -69,6 +68,7 @@ function render(){
     ' title="'+(wonDate?"Acertó el "+C.dayLabel(wonDate):"Pendiente")+'">'+n+'</div>';
  }).join(""):'<div class="empty-picks">Elegí tus diez números para empezar a seguir la semana</div>';
  const count=dates.filter(d=>state.draws[d]?.numbers?.length===20).length;
+ $("draw-legend").innerHTML=dates.map((d,i)=>'<span><i style="--legend:'+C.WEEK_COLORS[i]+'"></i>'+C.dayLabel(d).slice(0,3)+'</span>').join("");
  $("draw-count").textContent=count+"/5 noches";
  const board=$("number-board");
  board.innerHTML=Array.from({length:100},(_,i)=>{
@@ -76,7 +76,7 @@ function render(){
   const isWon=!!calc.won[n],isPending=calc.pending.includes(n);
   return '<button type="button" class="cell '+(occ?"seen ":"")+(isWon?"won ":"")+(isPending?"pending ":"")+
    '" '+(color?'style="--day-color:'+color+'" ':"")+
-   'aria-label="'+n+(occ?", salió el "+C.DAY_NAMES[occ.dayIndex]:"")+
+   'aria-label="'+n+(occ?", salió el "+C.dayLabel(occ.date):"")+
    (isWon?", acertado":isPending?", pendiente":"")+'" data-number="'+n+'">'+n+'</button>';
  }).join("");
  $("change-list").innerHTML=r&&r.changes.length?
@@ -94,20 +94,20 @@ function renderDays(dates,calc){
  $("draw-day-tabs").innerHTML=dates.map((d,i)=>{
   const exists=!!state.draws[d];
   return '<button class="day-tab '+(exists?"ready ":"")+(selectedDay===d?"selected":"")+
-    '" '+(selectedDay===d?'style="--day-color:'+C.WEEK_COLORS[i]+'"':'')+' data-date="'+d+'">'+weekdays[i]+'</button>';
+    '" '+(selectedDay===d?'style="--day-color:'+C.WEEK_COLORS[i]+'"':'')+' data-date="'+d+'">'+C.dayLabel(d).slice(0,3)+'</button>';
  }).join("");
  const dr=state.draws[selectedDay],detail=$("draw-detail");
  if(!dr){detail.innerHTML='<p class="subtle">Todavía no hay resultados cargados para esta nocturna.</p>';return}
  const mine=calc.dayReport.find(x=>x.date===selectedDay)?.newHits||[];
  detail.innerHTML='<div class="prize-grid">'+dr.numbers.map((n,i)=>
   '<div class="prize '+(mine.includes(n.slice(-2))?"mine":"")+'"><span class="rank">'+(i+1)+'.</span> '+html(n)+'</div>').join("")+'</div>'+
-  '<p class="help">'+(dr.verified?"✓ Fuente marcada como validada":"⚠ Carga manual sin verificación automática")+
+  '<p class="help">'+(dr.crossChecked?"✓ Cotejado con pizarras externas (fuente automática sin validar)":dr.verified?"✓ Fuente marcada como validada":"⚠ Carga manual sin verificación automática")+
   ' · '+html(dr.source)+'. Aciertos nuevos del día: '+mine.length+'.</p>';
 }
 function renderHistory(){
  const keys=Object.keys(state.weeks).sort().reverse();
  $("history-list").innerHTML=keys.length?keys.map(w=>{
-  const r=state.weeks[w],s=C.evaluate(r,state.draws);
+  const r=state.weeks[w],s=C.evaluate(r,state.draws,null,state.schedules);
   return '<button class="history-card" data-week="'+html(w)+'"><div><strong>'+html(weekTitle(w))+
     '</strong><small>'+r.changes.length+' cambio(s) · Inicio '+html(presentDate(r.startEffective))+
     '</small></div><b>'+s.hitCount+'/10</b> ›</button>';
@@ -119,7 +119,7 @@ function renderStudy(){
  for(const d of dates){
   for(const raw of state.draws[d].numbers||[]){
    counts[+raw.slice(-2)]++;
-   if(C.mondayOf(d)===selectedWeek)weekCounts[+raw.slice(-2)]++;
+   if(C.weekDates(selectedWeek,state.schedules).includes(d))weekCounts[+raw.slice(-2)]++;
   }
  }
  const makeList=(scores,limit)=>{
@@ -168,7 +168,7 @@ function choosePicks(){
  };
 }
 function openSwap(eff){
- const r=record(),current=C.evaluate(r,state.draws);
+ const r=record(),current=C.evaluate(r,state.draws,null,state.schedules);
  if(current.hitCount===10){toast("¡Ya acertaste los diez! No hay pendientes para cambiar.");return}
  const opts=current.pending;
  if(!opts.length){toast("No hay números pendientes.");return}
@@ -198,7 +198,7 @@ function openSwap(eff){
  $("cancel-form").onclick=closeModal;
  $("save-swap").onclick=()=>{
   if(!from||!to){modalError("Seleccioná un número para sacar y otro para incorporar.");return}
-  try{state.weeks[selectedWeek]=C.appendSwap(r,state.draws,from,to,eff);
+  try{state.weeks[selectedWeek]=C.appendSwap(r,state.draws,from,to,eff,new Date(),state.schedules);
     save();render();closeModal();toast(from+" → "+to+" registrado para "+C.dayLabel(eff));}
   catch(e){modalError(e.message)}
  };
@@ -270,7 +270,12 @@ function openSettings(){
      if(!validWeek(d)||!Array.isArray(prize?.numbers)||prize.numbers.length!==20||
       !prize.numbers.every(n=>/^\d{4}$/.test(n)))throw Error("Hay premios inválidos en el respaldo.");
     }
-    state={v:1,name:String(obj.name||"Mi jugada").slice(0,36),weeks:obj.weeks,draws:obj.draws};
+    const schedules=obj.schedules&&typeof obj.schedules==="object"&&!Array.isArray(obj.schedules)?
+      obj.schedules:{};
+    for(const [w,ds] of Object.entries(schedules)){
+      if(!C.validSchedule(w,ds))throw Error("El respaldo contiene un calendario inválido.");
+    }
+    state={v:1,name:String(obj.name||"Mi jugada").slice(0,36),weeks:obj.weeks,draws:obj.draws,schedules};
     save();selectedWeek=C.mondayOf(C.argNow().date);render();closeModal();toast("Respaldo restaurado");
    }catch(e){modalError(e.message)}
   };
@@ -292,7 +297,7 @@ async function fetchWeek(week,force=false){
  $("refresh-results").disabled=true;
  $("source-note").classList.remove("error");
  $("source-note").textContent="Buscando los 20 premios de Ciudad Nocturna…";
- const ds=C.weekDates(week);
+ const ds=C.weekDates(week,state.schedules);
  const now=C.argNow();
  const results=[];
  const newDates=[];
@@ -343,7 +348,7 @@ function shouldAutoRefresh(){
  if(fetchBusy||document.hidden)return false;
  if(page!=="tablero")return false;
  const local=C.argNow();
- if(!["1","2","3","4","5"].includes(String(new Date(local.date+"T12:00:00Z").getUTCDay())))return false;
+ if(!C.weekDates(C.mondayOf(local.date),state.schedules).includes(local.date))return false;
  if(selectedWeek!==C.mondayOf(local.date))return false;
  if(local.time<"20:50"||local.time>"23:45")return false;
  if(state.draws[local.date]?.verified)return false;
@@ -375,11 +380,11 @@ $("week-next").addEventListener("click",()=>{selectedWeek=C.offsetDate(selectedW
 $("draw-day-tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-date]");if(b){selectedDay=b.dataset.date;render()}});
 $("number-board").addEventListener("click",e=>{
  const b=e.target.closest("button[data-number]");if(!b)return;
- const n=b.dataset.number,seen=C.firstSeen(selectedWeek,state.draws)[n],r=record();
- const calc=r?C.evaluate(r,state.draws):null;
+ const n=b.dataset.number,seen=C.firstSeen(selectedWeek,state.draws,state.schedules)[n],r=record();
+ const calc=r?C.evaluate(r,state.draws,null,state.schedules):null;
  toast(n+(calc?.won[n]?" · ¡Acertado el "+C.dayLabel(calc.won[n])+"!":
   calc?.pending.includes(n)?" · Pendiente":
-  seen?" · Salió el "+C.DAY_NAMES[seen.dayIndex]:" · Aún no salió esta semana"));
+  seen?" · Salió el "+C.dayLabel(seen.date):" · Aún no salió esta semana"));
 });
 $("edit-picks").addEventListener("click",choosePicks);
 $("refresh-results").addEventListener("click",()=>fetchWeek(selectedWeek,true));
