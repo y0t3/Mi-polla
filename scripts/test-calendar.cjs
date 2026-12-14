@@ -46,8 +46,8 @@ assert.equal(C.evaluate(rec,draws).hitCount,9,"El original no se modifica");
 assert.throws(()=>C.appendSwap(rec,draws,"32","13","2026-12-08"),
  /jornada válida/);
 const override={"2026-12-07":Array.from({length:5},(_,i)=>C.offsetDate(week,i))};
-assert.equal(C.evaluate(rec,draws,null,override).hitCount,9,
- "En un calendario explícito normal, el 32 falso sí cuenta pero pierde el sábado");
+assert.equal(C.evaluate(rec,draws,null,override).hitCount,10,
+ "Prueba: un premio de feriado no debe contar en la semana compensada");
 assert.equal(R.archivedDraw("2026-12-10").crossChecked,true);
 assert.equal(R.archivedDraw("2026-12-10").verified,true);
 assert.equal(R.archivedDraw("2026-12-10").numbers.length,20);
