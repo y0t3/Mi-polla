@@ -23,6 +23,7 @@ jobs:
       - name: Probar reglas (sin retroactividad, diez únicos, bloqueos)
         run: |
           node scripts/test-polla-core.cjs
+          node scripts/test-calendar.cjs
           node scripts/test-results-source.cjs
   android:
     name: Compilar APK de Mi Polla
