@@ -38,6 +38,30 @@ La primera APK fue firmada con una clave temporal de depuración, distinta de la
 
 **Nota:** también la APK paralela usa una clave temporal en las compilaciones de GitHub. Para actualizaciones futuras sin reinstalación, hace falta configurar la firma privada estable de release, como se explica más abajo.
 
+## Calendario flexible: feriados y sábados compensatorios (v0.3.0)
+
+La Polla se calcula por **cinco jornadas efectivas** de Ciudad Nocturna, y no necesariamente por lunes-viernes. En una semana normal se usan lunes, martes, miércoles, jueves y viernes. Si se suspende un día y la Polla organiza un **sábado compensatorio**, tocá **📅 Jornadas** en la semana y elegí el día suspendido. El calendario queda guardado con la jugada y se incluye en el respaldo.
+
+- **Semana del 7/12/2026:** lunes 7, miércoles 9, jueves 10, viernes 11 y sábado 12. El martes 8 no cuenta.
+- Cada uno de los cinco colores identifica una **jornada real en orden cronológico**; el sábado compensatorio toma el color de la quinta jornada (rosa).
+- Los veinte premios del sábado se descargan y se contabilizan como parte de esa misma semana; el día feriado no agrega números ni aciertos.
+- El selector también permite configurar próximas semanas con un día suspendido y sábado compensatorio, pero **la confirmación del calendario corresponde al organizador de la Polla**. No se infieren feriados ni sorteos automáticamente.
+- Se mantienen los diez números fijos, los aciertos previos y la prohibición de contar resultados anteriores a un cambio.
+- Las Nocturnas de **9, 10 y 11/12** tienen `validado:false` en la fuente automática. La versión 0.3 trae **solo esos tres extractos archivados, cotejados puesto por puesto** con [A la Cabeza 9/12](https://www.alacabeza.com/quiniela/ciudad/2026-12-09/nocturna), [10/12](https://www.alacabeza.com/quiniela/ciudad/2026-12-10/nocturna) y [11/12](https://www.alacabeza.com/quiniela/ciudad/2026-12-11/nocturna), además de otra pizarra independiente. Se muestran como *cotejo externo*, no como validación original del proveedor. Esta excepción **no** acepta otros sorteos futuros no validados.
+
+### Instalación segura para las primeras versiones de prueba
+
+Las APK 0.1 y 0.2 usaban firmas de depuración de GitHub efímeras, de modo que **una compilación nueva no puede reemplazarlas garantizando conservar datos**.
+
+La APK **v0.3 de prueba** se instala al lado con nombre **Mi Polla 0.3**, aplicación `ar.mipolla.personal.calendario`. Para trasladar los diez números y aciertos:
+
+1. En la app que venís usando, abrí **⚙ Ajustes → Ver / copiar respaldo**, copiá todo el JSON y guardalo fuera de la aplicación.
+2. Instalá la APK **Mi Polla 0.3** (no desinstales la anterior).
+3. En la nueva, abrí **⚙ Ajustes → Importar respaldo**, pegá el JSON y comprobá tu nombre, los diez y el historial. La versión 0.3 importa respaldos antiguos sin `schedules` y les aplica el calendario correcto de la semana del 7/12.
+4. Si querés, abrí esa semana con las flechas, tocá **↻ Actualizar** y verificá sus cinco días, incluido el sábado 12. El resultado de la tarjeta congelada solo es **9/10** si fue registrada con vigencia antes del primer sorteo; si fue cargada más tarde, los aciertos anteriores al alta siguen excluidos correctamente.
+
+**Las siguientes APK de prueba todavía requerirán respaldo y reinstalación independiente hasta configurar una firma Android estable y privada.** Nunca desinstales ni borres datos sin un respaldo comprobado.
+
 ## Compilar APK
 
 El repositorio usa HTML/CSS/JS offline empaquetado en una actividad Android WebView con `androidx.webkit.WebViewAssetLoader`. El proyecto Gradle está en `android/`.
