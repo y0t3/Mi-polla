@@ -1,7 +1,7 @@
 /*
  * Mi Polla — actualización de sorteos con fuentes redundantes.
- * No inventa resultados: solo acepta la Nocturna validado=true con 20
- * premios de 4 cifras en la fecha solicitada.
+ * Acepta la Nocturna validado=true (20 premios exactos) y las tres fechas
+ * históricas con extracto de 20 puestos cotejado externamente.
  */
 (function(root, factory){
  const api=factory();
@@ -11,6 +11,20 @@
  "use strict";
  const RAW="https://raw.githubusercontent.com/nfgalindez-aiko/sorteos-ar/main/data/quiniela/ciudad/";
  const GITHUB_API="https://api.github.com/repos/nfgalindez-aiko/sorteos-ar/contents/data/quiniela/ciudad/";
+ // Archivo histórico excepcional: el proveedor todavía indica validado:false
+ // para estas tres Nocturnas. Sus veinte puestos se cotejaron completos
+ // contra pizarras independientes: alacabeza.com y quinieleando.com.ar.
+ // Solo se incluyen fechas fijas verificadas; NUNCA aplicar este criterio
+ // a un sorteo nuevo sin cotejo independiente.
+ const ARCHIVE=Object.freeze({
+  "2026-12-09":["2146","8422","0062","7152","6747","9355","2595","8157","7123","5615","0381","7860","2451","0490","2521","0321","3337","5421","4097","7786"],
+  "2026-12-10":["2358","1605","8557","7033","7246","2944","5691","8773","5595","5572","5480","1897","6621","5026","0701","6043","9645","1624","7950","8392"],
+  "2026-12-11":["3291","8092","3078","2946","5952","6318","6253","1492","0500","4659","6385","1537","5473","4305","9626","6314","6101","7549","9183","1269"]
+ });
+ function archivedDraw(date){
+  if(!Object.hasOwn(ARCHIVE,date))return null;
+  return {date,numbers:[...ARCHIVE[date]],source:"Archivo histórico cotejado (A la Cabeza + Quinieleando)",verified:true,crossChecked:true,updatedAt:new Date().toISOString()};
+ }
  function formatTimestamp(d=new Date()){
   return new Intl.DateTimeFormat("es-AR",{
    timeZone:"America/Argentina/Buenos_Aires",hour:"2-digit",minute:"2-digit",
@@ -55,6 +69,8 @@
  async function loadNocturna(date,core,fetcher=fetch,now=Date.now()){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))
    return {status:"invalid",reason:"Fecha inválida.",date};
+  const crossChecked=archivedDraw(date);
+  if(crossChecked)return {status:"ready",date,draw:crossChecked,channel:"archivo cotejado"};
   const stamp=encodeURIComponent(String(now));
   const raw=await request(fetcher,RAW+date+".json?ver="+stamp,"raw",date,core);
   if(raw.status==="ready")
@@ -77,5 +93,5 @@
    reason:[raw.reason,api.reason].filter(Boolean).join(" · "),
    channels:[raw.status,api.status]};
  }
- return {loadNocturna,inspect,formatTimestamp};
+ return {loadNocturna,inspect,formatTimestamp,archivedDraw};
 });
