@@ -219,6 +219,43 @@ function openManual(){
   catch(e){modalError(e.message)}
  };
 }
+function openSchedule(){
+ const week=selectedWeek;
+ const dates=C.weekDates(week,state.schedules);
+ const regular=Array.from({length:5},(_,i)=>C.offsetDate(week,i));
+ const missing=regular.find(d=>!dates.includes(d));
+ const ix=missing?regular.indexOf(missing):-1;
+ const opts='<option value="normal" '+(ix<0?"selected":"")+'>Normal · lunes a viernes</option>'+
+  regular.map((d,i)=>'<option value="'+i+'" '+(ix===i?"selected":"")+
+    '>Feriado '+C.dayLabel(d)+' → sábado compensatorio</option>').join("");
+ modal("CALENDARIO DE LA POLLA","Elegir las cinco jornadas",
+  '<p class="help">Semana '+html(weekTitle(week))+
+  '. Confirmá con el organizador si hay un feriado y se juega el sábado.</p>'+
+  '<label for="holiday-day">Calendario de esta semana</label>'+
+  '<select id="holiday-day" class="field">'+opts+'</select>'+
+  '<div class="notice">Jornadas actuales: <strong>'+dates.map(d=>C.dayLabel(d).slice(0,3)+" "+d.slice(-2)).join(" · ")+'</strong></div>'+
+  '<p class="help">Se mantienen cinco colores para las cinco jornadas reales, en el orden de los sorteos. El feriado no suma premios.</p>'+
+  '<p id="modal-error" class="error-msg"></p>'+
+  '<div class="modal-actions"><button class="btn btn-secondary" id="cancel-form">Cancelar</button>'+
+  '<button class="btn btn-primary" id="save-schedule">Guardar calendario</button></div>');
+ $("cancel-form").onclick=closeModal;
+ $("save-schedule").onclick=()=>{
+  try{
+   const value=$("holiday-day").value;
+   const updated=value==="normal"?regular:C.compensatedDates(week,Number(value));
+   if(!C.validSchedule(week,updated))throw Error("Las cinco jornadas no son válidas.");
+   const r=record();
+   if(r&&(!updated.includes(r.startEffective)||
+      (r.changes||[]).some(ch=>!updated.includes(ch.effectiveDate))))
+    throw Error("La jugada tiene un inicio o un cambio registrado en el día que querés eliminar.");
+   state.schedules[week]=updated;
+   save();
+   selectedDay=updated.includes(selectedDay)?selectedDay:updated[0];
+   render();closeModal();fetchWeek(week,true);
+   toast("Calendario guardado: "+updated.map(d=>C.dayLabel(d).slice(0,3)).join(" · "));
+  }catch(e){modalError(e.message)}
+ };
+}
 function openSettings(){
  modal("PREFERENCIAS","Mi Polla · Ajustes",
   '<label for="profile-name">Nombre de tu jugada</label>'+
@@ -387,6 +424,7 @@ $("number-board").addEventListener("click",e=>{
   seen?" · Salió el "+C.dayLabel(seen.date):" · Aún no salió esta semana"));
 });
 $("edit-picks").addEventListener("click",choosePicks);
+$("edit-calendar").addEventListener("click",openSchedule);
 $("refresh-results").addEventListener("click",()=>fetchWeek(selectedWeek,true));
 $("manual-result").addEventListener("click",openManual);
 $("load-history-data").addEventListener("click",fetchMore);
