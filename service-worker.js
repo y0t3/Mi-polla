@@ -1,4 +1,4 @@
-const CACHE="mi-polla-v2-20261124";
+const CACHE="mi-polla-v3-20261213";
 const SHELL=["./","./index.html","./styles.css","./polla-core.js","./results-source.js","./app.js","./assets/icon.svg","./manifest.webmanifest"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));
