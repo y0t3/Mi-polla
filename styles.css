@@ -8,3 +8,8 @@ main{padding:15px 13px 25px}.surface{background:linear-gradient(145deg,#171a32,#
 @media(min-width:650px){main{padding:22px}.personal{padding:23px}.picks-grid{grid-template-columns:repeat(10,minmax(0,1fr))}.number-board{gap:4px;padding:10px}.cell{font-size:25px}.prize-grid{grid-template-columns:repeat(5,1fr)}.hero{border-radius:0 0 27px 27px}}
 @media(max-width:390px){.hero{padding-left:12px;padding-right:12px;gap:9px}.hero-mark{transform:scale(.82);transform-origin:left center;width:80px;flex-basis:80px}.hero h1{font-size:29px}.surface{padding:15px 11px}.board-section{padding:14px 7px}.number-board{gap:1px;padding:4px}.cell{border-radius:3px;font-size:13px}.minor-row .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Jornadas: cómodo tanto en teléfono como en pantalla grande */
+.week-meta{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.week-meta .subtle{display:block}
+.calendar-action{margin-top:7px;border-radius:10px;background:#2e224d;border:1px solid #8b5eaf;color:#e8d7f8;padding:5px 11px;font-size:12px;font-weight:850}
+.calendar-action:active{background:#49316d}
