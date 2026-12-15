@@ -11,6 +11,9 @@
  "use strict";
  const RAW="https://raw.githubusercontent.com/nfgalindez-aiko/sorteos-ar/main/data/quiniela/ciudad/";
  const GITHUB_API="https://api.github.com/repos/nfgalindez-aiko/sorteos-ar/contents/data/quiniela/ciudad/";
+ // Respaldo propio, alimentado por cotejo de dos fuentes externas independientes.
+ const MIRROR="https://raw.githubusercontent.com/y0t3/Mi-polla/main/results/ciudad/";
+ const MIRROR_API="https://api.github.com/repos/y0t3/Mi-polla/contents/results/ciudad/";
  // Archivo histórico excepcional: el proveedor todavía indica validado:false
  // para estas tres Nocturnas. Sus veinte puestos se cotejaron completos
  // contra pizarras independientes: alacabeza.com y quinieleando.com.ar.
@@ -35,6 +38,19 @@
   const bytes=Uint8Array.from(atob(String(base64).replace(/\s/g,"")),c=>c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
  }
+ function inspectMirror(payload,date){
+  if(!payload||payload.schema!=="mi-polla-nocturna-v1"||payload.fecha!==date||
+    payload.turno!=="nocturna"||payload.estado!=="cotejado"||
+    !Array.isArray(payload.numeros)||payload.numeros.length!==20||
+    !payload.numeros.every(n=>typeof n==="string"&&/^\d{4}$/.test(n))||
+    !Array.isArray(payload.fuentes)||new Set(payload.fuentes).size<2)
+    return {status:"invalid",reason:"El respaldo independiente no está cotejado o está incompleto."};
+  return {status:"ready",draw:{
+    date,numbers:[...payload.numeros],source:"Mi Polla · cotejo de 2 pizarras",
+    verified:true,crossChecked:true,updatedAt:new Date().toISOString(),
+    referenceSources:payload.fuentes
+   }};
+ }
  function inspect(payload,date,core){
   if(!payload||payload.fecha!==date||!Array.isArray(payload.turnos))
    return {status:"invalid",reason:"La fecha del archivo no coincide con la consultada."};
@@ -48,7 +64,7 @@
   try{return {status:"ready",draw:core.normalizeDraw(payload,date)}}
   catch(e){return {status:"invalid",reason:String(e.message||e)}}
  }
- async function request(fetcher,url,mode,date,core){
+ async function request(fetcher,url,mode,date,core,parser=inspect){
   let response;
   try{
    response=await fetcher(url,{
@@ -63,7 +79,7 @@
    if(mode==="api"&&typeof payload.content==="string"){
     payload=JSON.parse(toUtf8(payload.content));
    }
-   return inspect(payload,date,core);
+   return parser(payload,date,core);
   }catch(e){return {status:"error",reason:"No se pudo leer la respuesta: "+String(e.message||e)}}
  }
  async function loadNocturna(date,core,fetcher=fetch,now=Date.now()){
@@ -84,14 +100,23 @@
    const draw={...api.draw,source:"Sorteos AR · GitHub actualizado"};
    return {status:"ready",date,draw,channel:"consulta alternativa"};
   }
+  // Respaldo permanente de Mi Polla, publicado únicamente cuando dos sitios
+  // muestran los veinte puestos en el mismo orden.
+  const mirror=await request(fetcher,MIRROR+date+".json?ver="+stamp,"raw",date,core,inspectMirror);
+  if(mirror.status==="ready")
+   return {status:"ready",date,draw:mirror.draw,channel:"respaldo cotejado"};
+  const mirrorApi=await request(fetcher,MIRROR_API+date+".json?ref=main&ver="+stamp,
+   "api",date,core,inspectMirror);
+  if(mirrorApi.status==="ready")
+   return {status:"ready",date,draw:mirrorApi.draw,channel:"respaldo cotejado GitHub"};
   if(raw.status==="pending"||api.status==="pending")
    return {status:"pending",date,reason:api.status==="pending"?api.reason:raw.reason,
-    channels:[raw.status,api.status]};
-  if(raw.status==="not_found"&&api.status==="not_found")
-   return {status:"not_found",date,reason:api.reason};
+    channels:[raw.status,api.status,mirror.status,mirrorApi.status]};
+  if([raw,api,mirror,mirrorApi].every(r=>r.status==="not_found"))
+   return {status:"not_found",date,reason:"Todavía no se publicó el extracto en ninguna fuente."};
   return {status:"error",date,
    reason:[raw.reason,api.reason].filter(Boolean).join(" · "),
-   channels:[raw.status,api.status]};
+   channels:[raw.status,api.status,mirror.status,mirrorApi.status]};
  }
- return {loadNocturna,inspect,formatTimestamp,archivedDraw};
+ return {loadNocturna,inspect,inspectMirror,formatTimestamp,archivedDraw};
 });
