@@ -1,0 +1,33 @@
+{
+  "schema": "mi-polla-nocturna-v1",
+  "fecha": "2026-12-14",
+  "turno": "nocturna",
+  "numeros": [
+    "2010",
+    "7859",
+    "6771",
+    "5268",
+    "5076",
+    "9023",
+    "3550",
+    "2876",
+    "3806",
+    "3153",
+    "4881",
+    "8056",
+    "9611",
+    "6830",
+    "9068",
+    "4573",
+    "4014",
+    "6856",
+    "2997",
+    "4598"
+  ],
+  "estado": "cotejado",
+  "fuentes": [
+    "https://tn.com.ar/quinielas-loterias/quiniela-nacional/",
+    "https://www.alacabeza.com/quiniela/ciudad/2026-12-14/nocturna"
+  ],
+  "nota": "Los veinte premios de Ciudad Nocturna coinciden entre ambas fuentes; archivo de respaldo independiente del proveedor principal."
+}
