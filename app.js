@@ -363,10 +363,12 @@ async function fetchWeek(week,force=false){
  const problems=results.filter(r=>r.status==="error"||r.status==="invalid");
  const notFound=results.filter(r=>r.status==="not_found");
  const apiUsed=results.filter(r=>r.channel==="consulta alternativa");
+ const mirrorUsed=results.filter(r=>r.channel?.startsWith("respaldo cotejado"));
  const label="Última consulta "+R.formatTimestamp()+" · "+total+"/5 nocturnas cargadas";
  const info=[
   label,
   apiUsed.length?"Se recuperaron "+apiUsed.length+" noche(s) por la vía alternativa.":"",
+  mirrorUsed.length?"Se recuperaron "+mirrorUsed.length+" extracto(s) cotejados con dos pizarras.":"",
   pending.length?"Sin confirmar: "+pending.map(r=>C.dayLabel(r.date)+" "+r.date.slice(-2)).join(", ")+".":"",
   notFound.length?"Sin archivo todavía: "+notFound.map(r=>C.dayLabel(r.date)).join(", ")+".":"",
   problems.length?"Error al consultar "+problems.length+" noche(s). Revisá la conexión.":"",
@@ -374,28 +376,34 @@ async function fetchWeek(week,force=false){
  ];
  $("source-note").textContent=info.filter(Boolean).join(" · ");
  $("source-note").classList.toggle("error",problems.length>0||pending.length>0);
- if(newDates.includes(now.date)&&week===selectedWeek){
-  selectedDay=now.date;
-  toast("¡Llegaron los 20 premios de la Nocturna de hoy!");
+ if(week===selectedWeek){
+  if(newDates.length){
+    const latest=newDates.slice().sort().at(-1);
+    if(!state.draws[selectedDay]?.numbers?.length || latest===now.date)
+      selectedDay=latest;
+    toast("¡Resultados disponibles del "+C.dayLabel(latest)+"!");
+  }else if(!state.draws[selectedDay]?.numbers?.length){
+    const latest=ds.filter(d=>d<=now.date&&state.draws[d]?.numbers?.length===20).at(-1);
+    if(latest)selectedDay=latest;
+  }
  }
  render();
 }
-/** Solo vuelve a buscar cuando la app está abierta y hay una nocturna pendiente. */
+/** Revisa noches pendientes, incluso al día siguiente si la fuente demoró. */
 function shouldAutoRefresh(){
- if(fetchBusy||document.hidden)return false;
- if(page!=="tablero")return false;
+ if(fetchBusy||document.hidden||page!=="tablero")return false;
  const local=C.argNow();
- if(!C.weekDates(C.mondayOf(local.date),state.schedules).includes(local.date))return false;
  if(selectedWeek!==C.mondayOf(local.date))return false;
- if(local.time<"20:50"||local.time>"23:45")return false;
- if(state.draws[local.date]?.verified)return false;
- if(Date.now()-lastRefreshStarted<85000)return false;
+ const eligible=C.weekDates(selectedWeek,state.schedules).filter(d=>
+  d<local.date||(d===local.date&&local.time>="21:10"));
+ if(!eligible.some(d=>!state.draws[d]?.verified))return false;
+ if(Date.now()-lastRefreshStarted<240000)return false;
  return true;
 }
 function autoRefresh(){
  if(shouldAutoRefresh())fetchWeek(selectedWeek);
 }
-setInterval(autoRefresh,120000);
+setInterval(autoRefresh,300000);
 document.addEventListener("visibilitychange",()=>{
  if(!document.hidden)autoRefresh();
 });
