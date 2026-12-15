@@ -8,8 +8,8 @@ android {
         applicationId 'ar.mipolla.personal'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '0.3.0'
+        versionCode 4
+        versionName '0.4.0'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -30,8 +30,8 @@ android {
             debuggable true
             // La v0.1 tenía una firma efímera de depuración.
             // Instalar en paralelo evita perder números e historial.
-            applicationIdSuffix '.calendario'
-            resValue 'string', 'app_display_name', 'Mi Polla 0.3'
+            applicationIdSuffix '.resultados'
+            resValue 'string', 'app_display_name', 'Mi Polla 0.4'
         }
         release {
             resValue 'string', 'app_display_name', 'Mi Polla'
