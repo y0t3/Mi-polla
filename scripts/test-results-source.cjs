@@ -36,7 +36,7 @@ const apiContent=(p)=>({
  assert.equal(result.channel,"consulta alternativa");
  assert.equal(result.draw.verified,true);
  assert.equal(result.draw.numbers[17],"6884");
- assert.equal(calls.length,2);
+ assert.equal(calls.length,4);
  calls=[];
  const missing=async url=>{
   calls.push(url);
@@ -47,6 +47,20 @@ const apiContent=(p)=>({
  assert.equal(result.status,"ready");
  assert.equal(result.draw.numbers.length,20);
  calls=[];
+ const ownPayload={schema:"mi-polla-nocturna-v1",fecha:date,turno:"nocturna",
+  estado:"cotejado",numeros:nums,fuentes:["https://fuente-a.test","https://fuente-b.test"]};
+ const ownMirror=async url=>{
+  calls.push(url);
+  if(url.includes("Mi-polla/main/results/ciudad/"))return response(200,ownPayload);
+  return response(404,{});
+ };
+ result=await R.loadNocturna(date,C,ownMirror,101);
+ assert.equal(result.status,"ready");
+ assert.equal(result.channel,"respaldo cotejado");
+ assert.equal(result.draw.crossChecked,true);
+ assert.equal(result.draw.numbers[5],"7531");
+ assert.equal(calls.length,3);
+ calls=[];
  const pending=async url=>{
   calls.push(url);
   return response(200,url.includes("raw.githubusercontent.com")?
@@ -55,14 +69,14 @@ const apiContent=(p)=>({
  result=await R.loadNocturna(date,C,pending);
  assert.equal(result.status,"pending");
  assert.equal(result.draw,undefined);
- assert.equal(calls.length,2);
+ assert.equal(calls.length,4);
  calls=[];
  const both404=async url=>{
   calls.push(url);return response(404,{});
  };
  result=await R.loadNocturna(date,C,both404);
  assert.equal(result.status,"not_found");
- assert.equal(calls.length,2);
+ assert.equal(calls.length,4);
  const off=async()=>{throw Error("sin internet")};
  result=await R.loadNocturna(date,C,off);
  assert.equal(result.status,"error");
