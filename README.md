@@ -62,6 +62,24 @@ La APK **v0.3 de prueba** se instala al lado con nombre **Mi Polla 0.3**, aplica
 
 **Las siguientes APK de prueba todavía requerirán respaldo y reinstalación independiente hasta configurar una firma Android estable y privada.** Nunca desinstales ni borres datos sin un respaldo comprobado.
 
+## Actualizador v0.4 · 15/12/2026
+
+**Problema comprobado:** la fuente primaria `nfgalindez-aiko/sorteos-ar` devolvía **404** para el archivo `data/quiniela/ciudad/2026-12-14.json` mientras el extracto real de Ciudad Nocturna del lunes 14 ya estaba publicado. El proveedor secundario consultado por la APK v0.3 era el API de **ese mismo repositorio**, por lo que no resolvía un archivo faltante.
+
+**Solución:**
+- Primero se consulta Sorteos AR (archivo + API). Si no devuelve los 20 premios validados, se consulta un **espejo independiente de Mi Polla** en `results/ciudad/YYYY-MM-DD.json` (archivo + API).
+- El espejo se alimenta con `scripts/mirror_nocturna.py` y el workflow `.github/workflows/nocturna-backup.yml` varias veces a la noche. Publica solamente cuando **dos pizarras independientes presentan los mismos 20 premios en el mismo orden y para la fecha exacta**. Si no puede cotejar ambas, no inventa resultados ni publica datos a medias. GitHub Actions puede retrasar o omitir alguna ejecución.
+- Los extractos del espejo se etiquetan como **«cotejado con dos pizarras»**, no como validación oficial de LOTBA; para premios y reclamos siempre prevalece el organismo.
+- El archivo del lunes 14/12/2026 ya fue contrastado con [TN](https://tn.com.ar/quinielas-loterias/quiniela-nacional/) y [A la Cabeza](https://www.alacabeza.com/quiniela/ciudad/2026-12-14/nocturna): sus 20 premios son `2010 7859 6771 5268 5076 9023 3550 2876 3806 3153 4881 8056 9611 6830 9068 4573 4014 6856 2997 4598`.
+- Si la app queda abierta, reintenta cada **5 minutos** mientras existan sorteos pendientes de la semana; también puede recuperar la Nocturna durante la madrugada. Al entrar o refrescar, selecciona la última jornada con premios cuando la seleccionada todavía está vacía.
+- Los diez números originales se conservan. La jugada fija `03 30 02 20 04 40 34 43 23 32` acierta el **23 y el 30** en la Nocturna del 14 (2/10), siempre que se haya registrado con vigencia anterior al sorteo.
+
+### APK 0.4 y datos personales
+
+La APK **Mi Polla 0.4** es otra instalación independiente de depuración (`ar.mipolla.personal.resultados`). La firma anterior de GitHub no es reutilizable: para no arriesgar la jugada existente **no intenta sustituir la APK 0.3**. En la app anterior: `⚙ Ajustes → Ver / copiar respaldo`; guardarlo fuera de la app. En Mi Polla 0.4: `⚙ Ajustes → Importar respaldo`. Revisar las semanas anteriores, los diez números y la vigencia de alta antes de desinstalar ninguna de las versiones.
+
+Las futuras actualizaciones por encima de la misma aplicación siguen requiriendo una **firma persistente privada** (se explica más abajo).
+
 ## Compilar APK
 
 El repositorio usa HTML/CSS/JS offline empaquetado en una actividad Android WebView con `androidx.webkit.WebViewAssetLoader`. El proyecto Gradle está en `android/`.
