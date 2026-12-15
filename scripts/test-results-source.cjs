@@ -36,7 +36,7 @@ const apiContent=(p)=>({
  assert.equal(result.channel,"consulta alternativa");
  assert.equal(result.draw.verified,true);
  assert.equal(result.draw.numbers[17],"6884");
- assert.equal(calls.length,4);
+ assert.equal(calls.length,2);
  calls=[];
  const missing=async url=>{
   calls.push(url);
