@@ -3,7 +3,7 @@ import unittest
 import datetime as dt
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mirror_nocturna import find_twenty
+from mirror_nocturna import find_twenty, find_quesalio, find_notitimbas
 
 DAY=dt.date(2026,12,14)
 NUMS=["2010","7859","6771","5268","5076","9023","3550","2876","3806","3153",
@@ -33,6 +33,28 @@ class ParserTest(unittest.TestCase):
         text="Nocturna 14/12/2026 "+" ".join(f"{i} {n}" for i,n in enumerate(NUMS[:10],1))
         text+=" Vespertina 14/12/2026 "+" ".join(f"{i} {n}" for i,n in enumerate(NUMS,1))
         self.assertIsNone(find_twenty(text,DAY))
+
+
+    def test_quesalio_interleaved_columns(self):
+        # En Qué Salió, cada fila contiene 1º y 11º, 2º y 12º, etc.
+        rows=" ".join(
+            f"{i} {NUMS[i-1]} {i+10} {NUMS[i+9]}" for i in range(1,11)
+        )
+        text=("Nocturna · 15 de diciembre de 2026 · 21:00 h "
+              "La cabeza fue 4791. Los 20 números Pos. Número Pos. Número "+
+              rows+" Cabeza en los sueños: ...")
+        self.assertEqual(find_quesalio(text, DAY + dt.timedelta(days=1)), None)
+        self.assertEqual(find_quesalio(text, dt.date(2026,12,15)), NUMS)
+
+    def test_notitimbas_ordinals(self):
+        text=("martes 15 de diciembre de 2026 "
+              "Sorteo finalizado Quiniela de Nacional (Ciudad)Nocturna "
+              "· 21:00 h · martes 15/12 Cabeza · Nocturna 2010 20/20 premios "+
+              " ".join(f"{i:02d} {i}º:{n}" for i,n in enumerate(NUMS,1))+
+              " Sorteo finalizado Quiniela de Provincia Nocturna")
+        self.assertEqual(find_notitimbas(text, dt.date(2026,12,15)), NUMS)
+        self.assertIsNone(find_notitimbas(text,DAY))
+        self.assertIsNone(find_notitimbas(text.replace("Nacional (Ciudad)","Provincia"),dt.date(2026,12,15)))
 
 if __name__=="__main__":
     unittest.main()
