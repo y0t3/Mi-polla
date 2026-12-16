@@ -1,0 +1,33 @@
+{
+  "schema": "mi-polla-nocturna-v1",
+  "fecha": "2026-12-15",
+  "turno": "nocturna",
+  "numeros": [
+    "4791",
+    "7894",
+    "1426",
+    "5789",
+    "1251",
+    "7910",
+    "0359",
+    "2345",
+    "7186",
+    "0703",
+    "0569",
+    "1825",
+    "7861",
+    "2849",
+    "6545",
+    "5326",
+    "1506",
+    "5327",
+    "0451",
+    "4884"
+  ],
+  "estado": "cotejado",
+  "fuentes": [
+    "https://quesalio.com.ar/quiniela/ciudad-buenos-aires/2026-12-15",
+    "https://notitimbas.com/"
+  ],
+  "nota": "Cotejo manual puesto a puesto entre dos publicaciones de resultados para Ciudad Nocturna. No es validación oficial."
+}
