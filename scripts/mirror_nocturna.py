@@ -17,7 +17,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 TN = "https://tn.com.ar/quinielas-loterias/quiniela-nacional/"
 CABEZA = "https://www.alacabeza.com/quiniela/ciudad/{date}/nocturna"
-SOURCES = (TN, CABEZA)
+QUESALIO = "https://quesalio.com.ar/quiniela/ciudad-buenos-aires/{date}"
+NOTITIMBAS = "https://notitimbas.com/quiniela/nacional"
+SOURCES = (TN, CABEZA, QUESALIO, NOTITIMBAS)
 NUMBER = re.compile(r"(?<!\d)(0?[1-9]|1\d|20)\s+(\d{4})(?!\d)")
 SECTION = re.compile(r"\bNocturna\b", re.I)
 
@@ -60,6 +62,61 @@ def find_twenty(page_text, date):
     return None
 
 
+def find_quesalio(page_text, date):
+    """Lee la tabla de dos columnas 1/11,2/12,... de Qué Salió.
+
+    No aceptar otros turnos ni otra fecha: empieza exactamente en la sección
+    'Nocturna · 15 de diciembre de 2026', nunca en los tabs de navegación.
+    """
+    months = ("enero", "febrero", "marzo", "abril", "mayo", "junio",
+              "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    pat = re.compile(
+        rf"\bNocturna\s*[·:–-]\s*{date.day}\s+de\s+"
+        rf"{months[date.month - 1]}\s+de\s+{date.year}\b", re.I)
+    match = pat.search(page_text)
+    if not match:
+        return None
+    segment = page_text[match.end():match.end()+1700]
+    # La leyenda 'Cabeza en ...' sigue a la tabla del turno.
+    separator = re.search(r"\bCabeza en\b|\bOtras quinielas\b", segment, re.I)
+    if separator:
+        segment = segment[:separator.start()]
+    found = {}
+    for m in NUMBER.finditer(segment):
+        position, number = int(m.group(1)), m.group(2)
+        if position in found and found[position] != number:
+            return None
+        found[position] = number
+    return [found[i] for i in range(1, 21)] if len(found) == 20 else None
+
+
+def find_notitimbas(page_text, date):
+    """Lee la lista ordinal del extracto 01 1º:4791 ... 20 20º:4884."""
+    if date.strftime("%d/%m/%Y") not in page_text and not re.search(
+        rf"\b{date.day}\s+de\s+"
+        rf"{('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split())[date.month - 1]}"
+        rf"\s+de\s+{date.year}\b", page_text, re.I):
+        return None
+    # Evita la Nocturna de Provincia: exige Nacional (Ciudad).
+    pat = re.compile(
+        rf"\bNacional\s*\(Ciudad\)\s*Nocturna\b.{{0,80}}"
+        rf"\b{date.day}/{date.month:02d}\b", re.I)
+    candidate = pat.search(page_text)
+    if not candidate:
+        return None
+    section = page_text[candidate.end():candidate.end()+1600]
+    stop = re.search(r"Sorteo finalizado|Quiniela de Provincia", section, re.I)
+    if stop:
+        section = section[:stop.start()]
+    seq = {}
+    for m in re.finditer(r"(?<!\d)(0?[1-9]|1\d|20)\s+(0?[1-9]|1\d|20)[º°]:\s*(\d{4})(?!\d)", section):
+        a, b, number = int(m.group(1)), int(m.group(2)), m.group(3)
+        if a != b or (a in seq and seq[a] != number):
+            return None
+        seq[a] = number
+    return [seq[i] for i in range(1, 21)] if len(seq) == 20 else None
+
+
 def download(url):
     request = urllib.request.Request(
         url,
@@ -78,7 +135,9 @@ def fetch_date(date):
         target = url.format(date=date.isoformat())
         try:
             text = html_to_text(download(target))
-            numbers = find_twenty(text, date)
+            parser = (find_quesalio if url == QUESALIO else
+                      find_notitimbas if url == NOTITIMBAS else find_twenty)
+            numbers = parser(text, date)
             if numbers:
                 sources[target] = numbers
                 print(f"OK {date} {target} first={numbers[0]}")
@@ -86,20 +145,26 @@ def fetch_date(date):
                 print(f"NO_20 {date} {target}")
         except Exception as e:
             print(f"ERROR {date} {target}: {type(e).__name__}: {e}")
-    if len(sources) != 2:
+    if len(sources) < 2:
         print(f"Pendiente: {date} sin dos fuentes completas.")
         return None
-    first, second = list(sources.values())
-    if first != second:
-        print(f"DISCREPANCIA {date}: no se publicará ningún resultado.")
+    grouped = {}
+    for source_url, numbers in sources.items():
+        grouped.setdefault(tuple(numbers), []).append(source_url)
+    if len(grouped) > 1:
+        print(f"DISCREPANCIA {date}: entre fuentes; no se publicará ningún resultado.")
+        return None
+    (numbers, matching_sources), = grouped.items()
+    if len(matching_sources) < 2:
+        print(f"Pendiente: {date} sin coincidencia entre dos fuentes.")
         return None
     return {
         "schema": "mi-polla-nocturna-v1",
         "fecha": date.isoformat(),
         "turno": "nocturna",
-        "numeros": first,
+        "numeros": list(numbers),
         "estado": "cotejado",
-        "fuentes": list(sources),
+        "fuentes": matching_sources,
         "nota": "Los 20 premios coinciden en dos pizarras independientes. No sustituye el extracto oficial."
     }
 
