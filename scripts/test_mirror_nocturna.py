@@ -43,7 +43,7 @@ class ParserTest(unittest.TestCase):
         text=("Nocturna · 15 de diciembre de 2026 · 21:00 h "
               "La cabeza fue 4791. Los 20 números Pos. Número Pos. Número "+
               rows+" Cabeza en los sueños: ...")
-        self.assertEqual(find_quesalio(text, DAY + dt.timedelta(days=1)), None)
+        self.assertIsNone(find_quesalio(text, DAY))
         self.assertEqual(find_quesalio(text, dt.date(2026,12,15)), NUMS)
 
     def test_notitimbas_ordinals(self):
