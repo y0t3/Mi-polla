@@ -1,0 +1,34 @@
+{
+  "schema": "mi-polla-nocturna-v1",
+  "fecha": "2026-12-16",
+  "turno": "nocturna",
+  "numeros": [
+    "3329",
+    "4269",
+    "6590",
+    "6215",
+    "0054",
+    "0807",
+    "9009",
+    "4952",
+    "9233",
+    "5757",
+    "7466",
+    "4967",
+    "2325",
+    "2731",
+    "8584",
+    "3381",
+    "6422",
+    "8542",
+    "5457",
+    "2460"
+  ],
+  "estado": "cotejado",
+  "fuentes": [
+    "https://tn.com.ar/quinielas-loterias/quiniela-nacional/",
+    "https://www.alacabeza.com/quiniela/ciudad/2026-12-16/nocturna",
+    "https://quesalio.com.ar/quiniela/ciudad-buenos-aires/2026-12-16"
+  ],
+  "nota": "Los 20 premios coinciden en dos pizarras independientes. No sustituye el extracto oficial."
+}
