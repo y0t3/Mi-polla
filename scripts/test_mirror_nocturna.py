@@ -3,7 +3,7 @@ import unittest
 import datetime as dt
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mirror_nocturna import find_twenty, find_quesalio, find_notitimbas
+from mirror_nocturna import find_twenty, find_quesalio, find_notitimbas, find_vivi
 
 DAY=dt.date(2026,12,14)
 NUMS=["2010","7859","6771","5268","5076","9023","3550","2876","3806","3153",
@@ -34,6 +34,16 @@ class ParserTest(unittest.TestCase):
         text+=" Vespertina 14/12/2026 "+" ".join(f"{i} {n}" for i,n in enumerate(NUMS,1))
         self.assertIsNone(find_twenty(text,DAY))
 
+
+    def test_vivi_json_twenty_positions(self):
+        fixture={"error":0,"datos":{
+          "3":{f"momento_dato_{i}":"9999" for i in range(1,21)},
+          "4":{f"momento_dato_{i}":n for i,n in enumerate(NUMS,1)}
+        }}
+        self.assertEqual(find_vivi(fixture),NUMS)
+        self.assertIsNone(find_vivi({"error":0,"datos":{"4":{"momento_dato_1":"1395"}}}))
+        self.assertIsNone(find_vivi({"error":1,"datos":fixture["datos"]}))
+        self.assertIsNone(find_vivi({"error":0,"datos":{"1":fixture["datos"]["4"]}}))
 
     def test_quesalio_interleaved_columns(self):
         # En Qué Salió, cada fila contiene 1º y 11º, 2º y 12º, etc.
