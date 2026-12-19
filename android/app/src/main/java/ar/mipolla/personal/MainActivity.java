@@ -46,7 +46,8 @@ public class MainActivity extends Activity {
                 connection.setUseCaches(false);
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("Cache-Control", "no-cache");
-                connection.setRequestProperty("User-Agent", "MiPolla/0.5 (Android)");
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125 Safari/537.36");
+                connection.setRequestProperty("Referer", "https://vivitusuerte.com/pizarra/ciudad");
                 if (connection.getResponseCode() != 200) {
                     connection.disconnect();
                     return failedVivi();
