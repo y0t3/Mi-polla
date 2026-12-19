@@ -80,6 +80,33 @@ La APK **Mi Polla 0.4** es otra instalación independiente de depuración (`ar.m
 
 Las futuras actualizaciones por encima de la misma aplicación siguen requiriendo una **firma persistente privada** (se explica más abajo).
 
+## Fuente principal nueva: Viví Tu Suerte (v0.5 · 18/12/2026)
+
+La APK v0.4 **no consultaba Viví Tu Suerte**: utilizaba `nfgalindez-aiko/sorteos-ar` y el espejo de `results/ciudad/` de Mi Polla. Si alguno demoraba en publicar, el tablero permanecía vacío.
+
+La versión **Mi Polla 0.5** utiliza **Viví Tu Suerte como fuente principal**, a través de su API pública de pizarras:
+
+`https://vivitusuerte.com/api/juegos/pizarras?fecha=YYYY-MM-DD&url=ciudad`
+
+- Ciudad/Nacional se elige con `url=ciudad`. No mezclar Provincia.
+- **Nocturna** es `datos["4"]`, y las veinte posiciones son `momento_dato_1` hasta `momento_dato_20`, siempre en orden.
+- La API `cabezasDiarias` **solo trae el primer premio** de cada turno; por eso NO se utiliza para calcular los aciertos de la Polla.
+- Solo se acepta el turno si los 20 premios son cadenas válidas de cuatro cifras. Un extracto incompleto sigue pendiente.
+- El sitio no habilita CORS para otras páginas. Para no violar ese límite, Android utiliza un **PathHandler** de `WebViewAssetLoader` que trae HTTPS desde el dominio público `vivitusuerte.com` y publica el resultado exclusivamente en la **URL local del WebView** `/vivi/YYYY-MM-DD.json`. No se utiliza un proxy de terceros ni se ejecuta código remoto.
+- Si Vivi está sin datos o inaccesible, quedan como respaldo Sorteos AR y el espejo propio de GitHub. Los resultados de Vivi se rotulan como **publicados por Viví Tu Suerte**, sin afirmar validación oficial del organismo.
+- Verificado en GitHub Actions con los veinte premios reales de Ciudad Nocturna del 16, 17 y 18/12; el 18/12, Vivi devuelve `2770` a la cabeza y los puestos 1–20 completos.
+- El motor `scripts/mirror_nocturna.py` también consulta Viví Tu Suerte para poblar el espejo en la web, manteniendo el requisito de coincidencia con otra fuente independiente. El calendario de feriados y sábados compensatorios sigue funcionando.
+
+**Atención al instalar:** las APK anteriores estaban firmadas con una clave de depuración temporal de GitHub. Por seguridad, Mi Polla 0.5 se instala **en paralelo**, como `ar.mipolla.personal.vivi`, hasta configurar una firma privada estable para futuras actualizaciones.
+
+1. En la APK anterior, abrir **⚙ Ajustes → Ver / copiar respaldo** y guardar el texto JSON fuera de la app.
+2. Instalar Mi Polla 0.5.
+3. En la nueva, **⚙ Ajustes → Importar respaldo**, pegar el JSON completo y revisar semanas anteriores, números y aciertos.
+4. Elegir la semana del **14–18 diciembre** y tocar **Actualizar**. Debe leer las Nocturnas por Viví Tu Suerte primero.
+5. **No desinstalar** la anterior hasta comprobar que la jugada y el historial estén correctos.
+
+La disponibilidad de la API externa puede cambiar. Si Viví Tu Suerte deja de ofrecerla o exige permisos nuevos, la app mostrará el estado pendiente y consultará las fuentes alternativas; no inventará los premios.
+
 ## Compilar APK
 
 El repositorio usa HTML/CSS/JS offline empaquetado en una actividad Android WebView con `androidx.webkit.WebViewAssetLoader`. El proyecto Gradle está en `android/`.
