@@ -86,5 +86,45 @@ const apiContent=(p)=>({
  result=await R.loadNocturna(date,C,mismatch);
  assert.equal(result.status,"error");
  assert.equal(R.formatTimestamp(new Date("2026-11-25T00:36:00Z")).includes("21:36"),true);
+ // Viví Tu Suerte: API real de pizarras, juego Ciudad, momento 4=Nocturna.
+ // Orden estricto de los veinte puestos, sin mezclar 1 y 11 ni otra fecha.
+ const viviDate="2026-12-18";
+ const viviNums=[
+ "2770","0439","9147","5365","8570","0641","6793","5911","0054","2108",
+ "6195","7678","3083","7082","2402","0266","1964","4887","3998","3347"
+ ];
+ const viviRow=Object.fromEntries(viviNums.map((n,i)=>["momento_dato_"+(i+1),n]));
+ const viviPayload={error:0,datos:{"4":viviRow,"3":Object.fromEntries(viviNums.map((n,i)=>["momento_dato_"+(i+1),"9999"]))}};
+ let direct=R.inspectVivi(viviPayload,viviDate);
+ assert.equal(direct.status,"ready");
+ assert.equal(direct.draw.source,"Viví Tu Suerte · Ciudad Nocturna");
+ assert.deepEqual(direct.draw.numbers,viviNums);
+ assert.equal(direct.draw.numbers[0],"2770");
+ assert.equal(direct.draw.numbers[10],"6195");
+ assert.equal(R.inspectVivi({error:0,datos:{"4":{momento_dato_1:"2770"}}},viviDate).status,"pending");
+ assert.equal(R.inspectVivi({error:1,datos:{}},viviDate).status,"pending");
+ const previousLocation=global.location;
+ global.location={hostname:"appassets.androidplatform.net"};
+ let viviCalls=[];
+ const viviFetcher=async url=>{
+  viviCalls.push(url);
+  assert.ok(url.includes("/vivi/"+viviDate+".json"));
+  return response(200,viviPayload);
+ };
+ result=await R.loadNocturna(viviDate,C,viviFetcher,98765);
+ assert.equal(result.status,"ready");
+ assert.equal(result.channel,"Viví Tu Suerte");
+ assert.deepEqual(result.draw.numbers,viviNums);
+ assert.equal(viviCalls.length,1,"No debe esperar las fuentes GitHub si Viví Tu Suerte ya publicó");
+ const fallbackFetcher=async url=>{
+  if(url.includes("/vivi/"))return response(200,{error:1,datos:{}});
+  if(url.includes("raw.githubusercontent.com"))return response(200,payload(true));
+  throw Error("El respaldo no debería ser necesario");
+ };
+ result=await R.loadNocturna(date,C,fallbackFetcher,98766);
+ assert.equal(result.status,"ready");
+ assert.equal(result.channel,"archivo directo");
+ if(previousLocation===undefined)delete global.location;else global.location=previousLocation;
+
  console.log("✓ Actualización: consulta directa, fallback GitHub API, validación, error y conexión.");
 })().catch(e=>{console.error(e);process.exitCode=1});
