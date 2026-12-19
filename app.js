@@ -101,7 +101,7 @@ function renderDays(dates,calc){
  const mine=calc.dayReport.find(x=>x.date===selectedDay)?.newHits||[];
  detail.innerHTML='<div class="prize-grid">'+dr.numbers.map((n,i)=>
   '<div class="prize '+(mine.includes(n.slice(-2))?"mine":"")+'"><span class="rank">'+(i+1)+'.</span> '+html(n)+'</div>').join("")+'</div>'+
-  '<p class="help">'+(dr.crossChecked?"✓ Cotejado con pizarras externas (fuente automática sin validar)":dr.verified?"✓ Fuente marcada como validada":"⚠ Carga manual sin verificación automática")+
+  '<p class="help">'+(dr.sourceVerified?"✓ Publicado por Viví Tu Suerte (cotejar con LOTBA)":dr.crossChecked?"✓ Cotejado con pizarras externas":dr.verified?"✓ Fuente secundaria marcada como validada":"⚠ Carga manual sin verificación automática")+
   ' · '+html(dr.source)+'. Aciertos nuevos del día: '+mine.length+'.</p>';
 }
 function renderHistory(){
