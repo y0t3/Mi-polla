@@ -54,5 +54,5 @@ jobs:
                     print('KEY',pat,'COUNT',len(matches),'SAMPLE', [re.sub(r'\s+',' ',body[max(0,x-120):x+210])[:330] for x in matches[-2:]])
             except Exception as e:print('ERROR',repr(e))
           PY
-      - name: Identificar endpoint de 20 premios de Ciudad
+      - name: Probar API JSON de los 20 premios por fecha
         run: python3 scripts/probe_vivi_endpoints.py
