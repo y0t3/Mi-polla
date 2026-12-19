@@ -363,16 +363,18 @@ async function fetchWeek(week,force=false){
  const problems=results.filter(r=>r.status==="error"||r.status==="invalid");
  const notFound=results.filter(r=>r.status==="not_found");
  const apiUsed=results.filter(r=>r.channel==="consulta alternativa");
+ const viviUsed=results.filter(r=>r.channel==="Viví Tu Suerte");
  const mirrorUsed=results.filter(r=>r.channel?.startsWith("respaldo cotejado"));
  const label="Última consulta "+R.formatTimestamp()+" · "+total+"/5 nocturnas cargadas";
  const info=[
   label,
+  viviUsed.length?"Viví Tu Suerte: "+viviUsed.length+" noche(s) descargada(s) directamente.":"",
   apiUsed.length?"Se recuperaron "+apiUsed.length+" noche(s) por la vía alternativa.":"",
   mirrorUsed.length?"Se recuperaron "+mirrorUsed.length+" extracto(s) cotejados con dos pizarras.":"",
   pending.length?"Sin confirmar: "+pending.map(r=>C.dayLabel(r.date)+" "+r.date.slice(-2)).join(", ")+".":"",
   notFound.length?"Sin archivo todavía: "+notFound.map(r=>C.dayLabel(r.date)).join(", ")+".":"",
   problems.length?"Error al consultar "+problems.length+" noche(s). Revisá la conexión.":"",
-  "Fuente secundaria: Sorteos AR. Contrastá los premios con el extracto oficial."
+  "Principal: Viví Tu Suerte (Android). Respaldos: Sorteos AR y GitHub. Compará con el extracto oficial."
  ];
  $("source-note").textContent=info.filter(Boolean).join(" · ");
  $("source-note").classList.toggle("error",problems.length>0||pending.length>0);
