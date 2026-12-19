@@ -19,9 +19,30 @@ TN = "https://tn.com.ar/quinielas-loterias/quiniela-nacional/"
 CABEZA = "https://www.alacabeza.com/quiniela/ciudad/{date}/nocturna"
 QUESALIO = "https://quesalio.com.ar/quiniela/ciudad-buenos-aires/{date}"
 NOTITIMBAS = "https://notitimbas.com/quiniela/nacional"
-SOURCES = (TN, CABEZA, QUESALIO, NOTITIMBAS)
+VIVI = "https://vivitusuerte.com/api/juegos/pizarras?fecha={date}&url=ciudad"
+SOURCES = (VIVI, TN, CABEZA, QUESALIO, NOTITIMBAS)
 NUMBER = re.compile(r"(?<!\d)(0?[1-9]|1\d|20)\s+(\d{4})(?!\d)")
 SECTION = re.compile(r"\bNocturna\b", re.I)
+
+
+def find_vivi(payload):
+    """API pública de Viví Tu Suerte: datos['4'] = Ciudad Nocturna.
+
+    El endpoint cabezasDiarias solo ofrece el primer premio y NO sirve
+    para extraer los otros diecinueve puestos.
+    """
+    if not isinstance(payload, dict) or payload.get("error") != 0:
+        return None
+    turns = payload.get("datos")
+    if not isinstance(turns, dict):
+        return None
+    nocturna = turns.get("4")
+    if not isinstance(nocturna, dict):
+        return None
+    numeros = [nocturna.get(f"momento_dato_{i}") for i in range(1, 21)]
+    if any(not isinstance(n, str) or not re.fullmatch(r"\d{4}", n) for n in numeros):
+        return None
+    return numeros
 
 
 def html_to_text(html):
@@ -122,7 +143,7 @@ def download(url):
         url,
         headers={
             "User-Agent": "Mozilla/5.0 (compatible; MiPollaResults/1.0; github-actions)",
-            "Accept": "text/html",
+            "Accept": "application/json" if "/api/" in url else "text/html",
         },
     )
     with urllib.request.urlopen(request, timeout=18) as resp:
@@ -134,10 +155,14 @@ def fetch_date(date):
     for url in SOURCES:
         target = url.format(date=date.isoformat())
         try:
-            text = html_to_text(download(target))
-            parser = (find_quesalio if url == QUESALIO else
-                      find_notitimbas if url == NOTITIMBAS else find_twenty)
-            numbers = parser(text, date)
+            body = download(target)
+            if url == VIVI:
+                numbers = find_vivi(json.loads(body))
+            else:
+                text = html_to_text(body)
+                parser = (find_quesalio if url == QUESALIO else
+                          find_notitimbas if url == NOTITIMBAS else find_twenty)
+                numbers = parser(text, date)
             if numbers:
                 sources[target] = numbers
                 print(f"OK {date} {target} first={numbers[0]}")
@@ -165,7 +190,7 @@ def fetch_date(date):
         "numeros": list(numbers),
         "estado": "cotejado",
         "fuentes": matching_sources,
-        "nota": "Los 20 premios coinciden en dos pizarras independientes. No sustituye el extracto oficial."
+        "nota": "Los 20 premios coinciden entre dos fuentes externas. No sustituye el extracto oficial."
     }
 
 
