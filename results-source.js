@@ -9,6 +9,7 @@
  root.PollaResults=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
  "use strict";
+ const VIVI_LOCAL="https://appassets.androidplatform.net/vivi/";
  const RAW="https://raw.githubusercontent.com/nfgalindez-aiko/sorteos-ar/main/data/quiniela/ciudad/";
  const GITHUB_API="https://api.github.com/repos/nfgalindez-aiko/sorteos-ar/contents/data/quiniela/ciudad/";
  // Respaldo propio, alimentado por cotejo de dos fuentes externas independientes.
@@ -37,6 +38,21 @@
  function toUtf8(base64){
   const bytes=Uint8Array.from(atob(String(base64).replace(/\s/g,"")),c=>c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
+ }
+ function inspectVivi(payload,date){
+  // Viví Tu Suerte utiliza 4=Nocturna para Ciudad. No confundir con
+  // las cabezasDiarias (que solo ofrece el primer premio por turno).
+  const night=payload?.datos?.["4"];
+  if(payload?.error!==0||!night||typeof night!=="object")
+   return {status:"pending",reason:"Viví Tu Suerte todavía no publicó la Nocturna."};
+  const numbers=Array.from({length:20},(_,i)=>night["momento_dato_"+(i+1)]);
+  if(!numbers.every(n=>typeof n==="string"&&/^\d{4}$/.test(n)))
+   return {status:"pending",reason:"Viví Tu Suerte aún no tiene los 20 puestos completos."};
+  return {status:"ready",draw:{
+    date,numbers,verified:true,
+    source:"Viví Tu Suerte · Ciudad Nocturna",
+    sourceVerified:true,updatedAt:new Date().toISOString()
+  }};
  }
  function inspectMirror(payload,date){
   if(!payload||payload.schema!=="mi-polla-nocturna-v1"||payload.fecha!==date||
@@ -88,6 +104,14 @@
   const crossChecked=archivedDraw(date);
   if(crossChecked)return {status:"ready",date,draw:crossChecked,channel:"archivo cotejado"};
   const stamp=encodeURIComponent(String(now));
+  // Android intercepta esta URL local y obtiene directamente la API de Vivi.
+  // Es el MISMO origen que la app; no depende de CORS ni de GitHub Actions.
+  if(typeof location!=="undefined"&&location.hostname==="appassets.androidplatform.net"){
+   const vivi=await request(fetcher,VIVI_LOCAL+date+".json?ver="+stamp,
+    "raw",date,core,inspectVivi);
+   if(vivi.status==="ready")
+    return {status:"ready",date,draw:vivi.draw,channel:"Viví Tu Suerte"};
+  }
   const raw=await request(fetcher,RAW+date+".json?ver="+stamp,"raw",date,core);
   if(raw.status==="ready")
    return {status:"ready",date,draw:raw.draw,channel:"archivo directo"};
@@ -118,5 +142,5 @@
    reason:[raw.reason,api.reason].filter(Boolean).join(" · "),
    channels:[raw.status,api.status,mirror.status,mirrorApi.status]};
  }
- return {loadNocturna,inspect,inspectMirror,formatTimestamp,archivedDraw};
+ return {loadNocturna,inspect,inspectMirror,inspectVivi,formatTimestamp,archivedDraw};
 });
