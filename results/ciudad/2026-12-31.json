@@ -1,0 +1,35 @@
+{
+  "schema": "mi-polla-nocturna-v1",
+  "fecha": "2026-12-31",
+  "turno": "nocturna",
+  "numeros": [
+    "3895",
+    "3472",
+    "3471",
+    "9968",
+    "0197",
+    "3105",
+    "9075",
+    "7999",
+    "5415",
+    "3248",
+    "0314",
+    "7979",
+    "5118",
+    "9630",
+    "7026",
+    "1559",
+    "5727",
+    "9995",
+    "9563",
+    "9231"
+  ],
+  "estado": "cotejado",
+  "fuentes": [
+    "https://vivitusuerte.com/api/juegos/pizarras?fecha=2026-12-31&url=ciudad",
+    "https://tn.com.ar/quinielas-loterias/quiniela-nacional/",
+    "https://www.alacabeza.com/quiniela/ciudad/2026-12-31/nocturna",
+    "https://quesalio.com.ar/quiniela/ciudad-buenos-aires/2026-12-31"
+  ],
+  "nota": "Los 20 premios coinciden entre dos fuentes externas. No sustituye el extracto oficial."
+}
